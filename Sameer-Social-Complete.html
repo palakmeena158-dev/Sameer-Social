@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sameer Social</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #070510;
+      --surface: #100b1d;
+      --surface-alt: #19112b;
+      --text: #f8f4ff;
+      --muted: #b8a9ca;
+      --border: #302044;
+      --input-border: #49315f;
+      --primary: #a855f7;
+      --primary-soft: #32134c;
+      --primary-text: #e9d5ff;
+      --shadow: rgba(0, 0, 0, 0.55);
+    }
+    body.dark-mode {
+      --bg: #070510;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --input-border: #334155;
+      --primary: #8b5cf6;
+      --primary-soft: #2e1065;
+      --primary-text: #ddd6fe;
+      --shadow: rgba(0, 0, 0, 0.5);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 78px; transition: background 0.2s, color 0.2s; }
+    .app-shell { max-width: 430px; margin: 0 auto; min-height: 100vh; background: var(--surface); box-shadow: 0 0 24px var(--shadow); }
+    .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; cursor: pointer; }
+    .brand-logo { width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #7c3aed, #db2777); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; flex-shrink: 0; }
+    .top-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-btn { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--input-border); background: var(--surface-alt); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; }
+    .pill-btn { font-size: 11px; padding: 5px 9px; border-radius: 999px; background: var(--surface-alt); color: var(--text); border: 1px solid var(--input-border); cursor: pointer; font-weight: 600; }
+    .pill-btn.premium { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; border: none; }
+    .toast { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 13px; z-index: 400; display: none; max-width: 92%; text-align: center; border: 1px solid #334155; }
+    .section { padding: 14px; display: none; }
+    .section.active { display: block; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; margin-bottom: 4px; color: var(--muted); font-weight: 600; }
+    .field input, .field textarea, .field select { width: 100%; padding: 10px 12px; border: 1px solid var(--input-border); border-radius: 10px; font-size: 14px; background: var(--surface); color: var(--text); }
+    .btn { padding: 10px 14px; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; font-size: 13px; }
+    .btn-primary { width: 100%; background: var(--primary); color: #fff; }
+    .btn-secondary { width: 100%; background: var(--primary-soft); color: var(--primary-text); margin-top: 8px; }
+    .btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--input-border); }
+    .btn-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+    .btn-gold { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; width: 100%; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .card { border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 12px; background: var(--surface); }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .user-chip { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .mini-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--surface-alt); }
+    .feed-media { width: 100%; max-height: 360px; object-fit: cover; border-radius: 10px; margin: 8px 0; background: #0f172a; }
+    .sponsored-tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: #fef3c7; color: #b45309; margin-bottom: 4px; }
+    .profile-header { display: flex; align-items: center; gap: 16px; }
+    .profile-avatar { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); background: var(--surface-alt); }
+    .profile-stats { display: flex; gap: 12px; text-align: center; flex: 1; justify-content: space-around; }
+    .profile-stats div { display: flex; flex-direction: column; }
+    .profile-stats span { font-size: 11px; color: var(--muted); }
+    .profile-bio { margin-top: 12px; }
+    .profile-bio h3 { margin: 0 0 4px; font-size: 17px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .handle { font-size: 13px; color: var(--muted); }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text); }
+    .badge-gold { background: #fef3c7; color: #b45309; }
+    .badge-biz { background: #dbeafe; color: #1d4ed8; }
+    .profile-actions { display: flex; gap: 6px; margin: 12px 0; flex-wrap: wrap; }
+    .tabs-bar { display: flex; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-bottom: 12px; overflow-x: auto; }
+    .tab-btn { flex: 1; padding: 10px 6px; background: none; border: none; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; font-size: 12px; white-space: nowrap; }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .profile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .grid-item { aspect-ratio: 1 / 1; background: var(--surface-alt); overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 4px; font-size: 11px; position: relative; border-radius: 6px; }
+    .grid-item img, .grid-item video { width: 100%; height: 100%; object-fit: cover; }
+    .grid-actions { position: absolute; bottom: 4px; right: 4px; display: flex; gap: 3px; }
+    .grid-mini-btn { background: rgba(15,23,42,0.78); color: #fff; border: none; border-radius: 5px; font-size: 10px; padding: 2px 5px; cursor: pointer; }
+    .private-box { text-align: center; padding: 24px 14px; background: var(--surface-alt); border: 1px dashed var(--input-border); border-radius: 12px; }
+    /* Chat */
+    .chat-user-row { display: flex; align-items: center; justify-content: space-between; padding: 10px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; cursor: pointer; }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 4px; background: #94a3b8; }
+    .status-dot.online { background: #22c55e; }
+    .chat-box { height: 310px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: var(--surface-alt); display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
+    .msg-bubble { max-width: 80%; padding: 8px 12px; border-radius: 14px; font-size: 14px; }
+    .msg-mine { align-self: flex-end; background: var(--primary); color: #fff; border-bottom-right-radius: 4px; }
+    .msg-other { align-self: flex-start; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .msg-meta { font-size: 10px; opacity: 0.85; margin-top: 4px; display: flex; justify-content: space-between; gap: 8px; }
+    .reaction-bar { display: flex; gap: 4px; margin-top: 4px; }
+    .react-btn { border: 1px solid var(--input-border); background: var(--surface); border-radius: 999px; padding: 1px 6px; font-size: 11px; cursor: pointer; }
+    /* Store & Monetization */
+    .store-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .store-card { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; background: var(--surface); }
+    .store-thumb { width: 100%; height: 96px; background: var(--primary-soft); display: flex; align-items: center; justify-content: center; font-size: 28px; }
+    .store-body { padding: 8px; }
+    .price-tag { font-weight: 800; color: var(--primary); font-size: 14px; }
+    .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 10px 8px; text-align: center; }
+    .stat-box strong { display: block; font-size: 16px; color: var(--primary); }
+    .stat-box span { font-size: 11px; color: var(--muted); }
+    /* Settings List */
+    .setting-item { display: flex; align-items: center; justify-content: space-between; padding: 11px 12px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; background: var(--surface); gap: 10px; }
+    .setting-item h4 { margin: 0; font-size: 14px; }
+    .setting-item p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    /* Modals & Nav */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 300; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { width: 100%; max-width: 390px; background: var(--surface); color: var(--text); border-radius: 16px; padding: 16px; max-height: 88vh; overflow-y: auto; border: 1px solid var(--border); }
+    .modal-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; display: flex; justify-content: space-around; background: var(--surface); border-top: 1px solid var(--border); padding: 8px 0; z-index: 40; }
+    .nav-btn { background: none; border: none; font-size: 11px; color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .nav-btn.active { color: var(--primary); font-weight: 700; }
+    .pw-meter { height: 5px; border-radius: 999px; background: var(--border); overflow: hidden; margin-top: 4px; }
+    .pw-meter-bar { height: 100%; width: 0%; transition: width 0.2s, background 0.2s; }
+  </style>
+
+  <style id="sameer-nextgen-theme">
+    :root{color-scheme:dark;--bg:#070510;--surface:#100b1d;--surface-alt:#19112b;--text:#f8f4ff;--muted:#b8a9ca;--border:#302044;--input-border:#49315f;--primary:#a855f7;--primary-soft:#32134c;--primary-text:#ead5ff;--shadow:rgba(0,0,0,.55)}
+    body{background:radial-gradient(ellipse at 50% -15%,#35105a 0%,#10091d 42%,#070510 78%);color:var(--text);padding-bottom:92px}
+    .app-shell{max-width:520px;min-height:100vh;background:rgba(12,8,22,.96);border-left:1px solid #38204f;border-right:1px solid #38204f;box-shadow:0 0 70px #6d28d933}
+    .topbar{background:rgba(16,11,29,.94);backdrop-filter:blur(18px);border-bottom:1px solid #39234f;padding:13px 15px}
+    .brand{font-size:19px;letter-spacing:-.5px}.brand-logo{width:36px;height:36px;border-radius:13px;background:linear-gradient(145deg,#d946ef,#7c3aed 58%,#4c1d95);box-shadow:0 0 22px #a855f766}
+    .brand span:last-child{background:linear-gradient(90deg,#fff,#d8b4fe 55%,#e879f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .icon-btn,.pill-btn{background:#1a1129;border-color:#49315f;color:#f5eaff}.pill-btn.premium,.btn-gold{background:linear-gradient(110deg,#f59e0b,#d946ef 55%,#7c3aed);box-shadow:0 5px 18px #a855f733}
+    .section{padding:17px}.section h2,.section h3{letter-spacing:-.35px}
+    .card,.setting-item,.chat-user-row,.store-card{background:linear-gradient(145deg,#171027,#100b1d);border-color:#38244f;box-shadow:0 8px 24px #0003}
+    .card{border-radius:18px;padding:15px}.field input,.field textarea,.field select,#chatInput{background:#0b0714!important;border-color:#49315f!important;color:#fff!important;border-radius:13px!important;padding:12px!important}
+    .btn{border-radius:13px;transition:transform .16s,filter .16s}.btn:active,.icon-btn:active,.pill-btn:active{transform:scale(.98)}
+    .btn-primary{background:linear-gradient(105deg,#7c3aed,#c026d3);box-shadow:0 7px 22px #8b5cf644;color:white}.btn-secondary{background:#26133d;color:#e9d5ff}.btn-outline{background:#171027;color:#f4eaff;border-color:#49315f}.btn-danger{background:#3b1027;color:#fecdd3;border-color:#7f1d4a}
+    .bottom-nav{max-width:520px;background:rgba(16,11,29,.96);backdrop-filter:blur(18px);border-top:1px solid #39234f;padding:10px 0 max(10px,env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0005}.nav-btn{color:#a995bf;font-size:11px}.nav-btn.active{color:#e879f9;text-shadow:0 0 14px #d946ef88}
+    .profile-avatar{border:3px solid #d946ef;box-shadow:0 0 18px #a855f755}.mini-avatar{border:1px solid #68428b}.badge{background:#32134c;color:#e9d5ff}.badge-gold{background:#4a2d13;color:#fcd34d}.badge-biz{background:#172b50;color:#bfdbfe}
+    .tabs-bar{border-color:#39234f}.tab-btn.active{color:#e879f9;border-bottom-color:#d946ef}.stat-box{background:#1a1129;border-color:#49315f;border-radius:14px}.stat-box strong,.price-tag{color:#d8b4fe}
+    .chat-box{background:#0b0714;border-color:#39234f}.msg-mine{background:linear-gradient(120deg,#7c3aed,#c026d3)}.msg-other{background:#211532;border-color:#49315f;color:#fff}
+    .modal-card{background:#130c20;border-color:#49315f;box-shadow:0 20px 70px #0009}.modal-backdrop{backdrop-filter:blur(8px)}
+    .feed-media{border-radius:16px;max-height:520px}.profile-grid{gap:5px}.grid-item{border-radius:9px}
+    .pw-meter{background:#302044}.toast{background:#211532;border-color:#70469a}
+    @media(min-width:700px){body{padding:24px 0 100px}.app-shell{border-radius:25px;overflow:hidden;min-height:calc(100vh - 124px)}.bottom-nav{bottom:18px;border:1px solid #49315f;border-radius:18px;width:min(520px,100%);}}
+    @media(max-width:360px){.top-actions{gap:4px}.pill-btn{padding:5px 7px;font-size:10px}.brand{font-size:16px}}
+  </style>
+
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand" onclick="switchTab('home')">
+        <span class="brand-logo">S</span>
+        <span>Sameer Social</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="themeQuickBtn" type="button" onclick="toggleTheme()" title="Dark / Light Mode">🌙</button>
+        <button class="pill-btn premium" type="button" onclick="switchTab('earn')" data-i18n="nav_earn">👑 Creator Hub</button>
+        <button class="icon-btn" type="button" onclick="switchTab('settings')" title="Settings">⚙️</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast"></div>
+
+    <!-- 1. AUTH SECTION -->
+    <section id="authSection" class="section">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h2 id="authTitle" style="margin:0;">नया अकाउंट बनाएँ</h2>
+        <button class="pill-btn" type="button" onclick="toggleLanguage()">🌐 EN / हिं</button>
+      </div>
+      <p style="color:var(--muted); font-size:13px; margin-top:4px;">Sameer Social — क्रिएटर इकोनॉमी, रील्स, चैट, डिजिटल स्टोर और सुरक्षित पासवर्ड सिस्टम।</p>
+
+      <div id="signupFields">
+        <div class="field">
+          <label>पूरा नाम</label>
+          <input id="signupName" type="text" placeholder="जैसे: Sameer Meena" />
+        </div>
+        <div class="field">
+          <label>यूज़रनेम (बिना स्पेस)</label>
+          <input id="signupUsername" type="text" placeholder="जैसे: sameer_meena" />
+        </div>
+        <div class="field">
+          <label>अकाउंट प्रकार</label>
+          <select id="signupAccountType">
+            <option value="personal">Personal Account (व्यक्तिगत)</option>
+            <option value="creator">Creator Account (क्रिएटर)</option>
+            <option value="business">Business Account (बिज़नेस)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>ईमेल</label>
+        <input id="authEmail" type="email" placeholder="example@gmail.com" />
+      </div>
+      <div class="field">
+        <label>पासवर्ड</label>
+        <input id="authPassword" type="password" placeholder="कम से कम 6 अक्षर" oninput="updatePwStrength(this.value, 'authPwBar')" />
+        <div class="pw-meter"><div id="authPwBar" class="pw-meter-bar"></div></div>
+      </div>
+
+      <button id="authSubmitBtn" class="btn btn-primary" type="button" onclick="handleAuthSubmit()">साइनअप करें</button>
+      <button id="authSwitchBtn" class="btn btn-secondary" type="button" onclick="toggleAuthMode()">पहले से अकाउंट है? लॉगिन करें</button>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+        <button class="btn btn-outline btn-sm" type="button" onclick="openResetOtp()">📧 Email OTP Reset</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="openModal('otpResetModal')">🔢 OTP से Reset</button>
+      </div>
+    </section>
+
+    <!-- 2. HOME FEED & REELS -->
+    <section id="homeSection" class="section">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;" data-i18n="feed_title">ताज़ा पोस्ट व रील्स</h3>
+        <button class="btn btn-outline btn-sm" type="button" onclick="loadHomeFeed()">रिफ़्रेश</button>
+      </div>
+            <!-- STORY STRIP (IN HOME SECTION) -->
+      <div id="storyStrip" style="display:flex; gap:10px; overflow-x:auto; padding:6px 2px 12px; border-bottom:1px solid var(--border); margin-bottom:10px; align-items:center;">
+        <div onclick="openModal('createStoryModal')" style="display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; min-width:64px;">
+          <div style="width:56px; height:56px; border-radius:50%; background:var(--primary-soft); color:var(--primary); border:2px dashed var(--primary); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:800;">+</div>
+          <span style="font-size:11px; font-weight:600; white-space:nowrap;">नई स्टोरी</span>
+        </div>
+        <div id="storiesListContainer" style="display:flex; gap:10px;"></div>
+      </div>
+
+      <div id="homeFeedList"></div>
+    </section>
+
+    <!-- 3. CREATE POST / REEL -->
+    <section id="createSection" class="section">
+      <h3 style="margin-top:0;">नई पोस्ट या रील बनाएँ</h3>
+      <div class="field">
+        <label>प्रकार चुनें</label>
+        <select id="postType">
+          <option value="post">फ़ोटो / टेक्स्ट पोस्ट</option>
+          <option value="reel">वीडियो रील (Reel)</option>
+          <option value="sponsored_post">📢 Sponsored Post (प्रमोटेड पोस्ट)</option>
+          <option value="sponsored_reel">🎬 Sponsored Reel (प्रमोटेड रील)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>कैप्शन / विवरण / एफिलिएट लिंक</label>
+        <textarea id="postCaption" rows="3" placeholder="कुछ लिखें या प्रोडक्ट/एफिलिएट लिंक जोड़ें..."></textarea>
+      </div>
+      <div class="field">
+        <label>फ़ोटो या वीडियो चुनें</label>
+        <input id="postMediaFile" type="file" accept="image/*,video/*" />
+      </div>
+            <div class="field">
+        <label>🎵 गाना / ऑडियो चुनें (वैकल्पिक)</label>
+        <select id="postSongSelect">
+          <option value="">-- कोई गाना नहीं --</option>
+          <option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3|🎵 Lo-Fi Vibes Track">🎵 Lo-Fi Vibes Track</option>
+          <option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3|🎶 Romantic Acoustic Beat">🎶 Romantic Acoustic Beat</option>
+          <option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3|🔥 Energetic Remix Pulse">🔥 Energetic Remix Pulse</option>
+        </select>
+      </div>
+
+      <button id="publishPostBtn" class="btn btn-primary" type="button" onclick="publishPost()">पब्लिश करें</button>
+    </section>
+
+    <!-- 4. CHAT & VIRTUAL GIFTS -->
+    <section id="chatSection" class="section">
+      <div id="chatDirectory">
+        <h3 style="margin-top:0;">चैट और क्रिएटर्स</h3>
+        <div id="usersList"></div>
+      </div>
+
+      <div id="chatThreadView" style="display:none;">
+        <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:8px;">
+          <div>
+            <strong id="chatPartnerName">Chat</strong>
+            <div id="chatPartnerStatus" style="font-size:12px; color:var(--muted);">Offline</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-outline btn-sm" type="button" onclick="sendVirtualGift()">🎁 Gift</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="viewChatPartnerProfile()">प्रोफ़ाइल</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="closeChatThread()">वापस</button>
+          </div>
+        </div>
+
+        <div id="chatMessagesBox" class="chat-box"></div>
+
+        <div style="display:flex; gap:8px;">
+          <input id="chatInput" type="text" placeholder="मैसेज लिखें..." style="flex:1; padding:10px; border:1px solid var(--input-border); border-radius:10px; background:var(--surface); color:var(--text);" />
+          <button class="btn btn-primary" style="width:auto;" type="button" onclick="sendChatMessage()">भेजें</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. MONETIZATION & CREATOR HUB -->
+    <section id="earnSection" class="section">
+      <h3 style="margin-top:0;">Creator Monetization & Store</h3>
+
+      <div class="stat-row">
+        <div class="stat-box"><strong id="statAdRevenue">—</strong><span>Ad Revenue (not connected)</span></div>
+        <div class="stat-box"><strong id="statGifts">—</strong><span>Virtual Gifts</span></div>
+        <div class="stat-box"><strong id="statAffiliate">—</strong><span>Affiliate Sales</span></div>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn active" id="mTabSub" type="button" onclick="switchMonetizeTab('sub')">👑 Membership</button>
+        <button class="tab-btn" id="mTabShop" type="button" onclick="switchMonetizeTab('shop')">🛍️ Shop & Ads</button>
+        <button class="tab-btn" id="mTabPromo" type="button" onclick="switchMonetizeTab('promo')">📢 Promote</button>
+        <button class="tab-btn" id="mTabMarket" type="button" onclick="switchMonetizeTab('market')">🤝 Marketplace</button>
+      </div>
+
+      <div id="monetizeSubView">
+        <div class="card" style="border-color:#f59e0b;">
+          <h4 style="margin:0 0 6px;">👑 Premium Subscription & Paid Membership</h4>
+          <p style="font-size:12px; color:var(--muted); margin:0 0 8px;">• Live Badges & VIP Profile Badge<br/>• Paid Channels और एक्सक्लूसिव कंटेंट एक्सेस<br/>• Ad Revenue Sharing पात्रता</p>
+          <div class="price-tag" style="margin-bottom:8px;">₹199 / माह • VIP Plan</div>
+          <button id="vipActionBtn" class="btn btn-gold" type="button" onclick="quickOrder('Premium Subscription / Paid Membership (₹199/माह)')">Membership की जानकारी माँगें</button>
+        </div>
+
+        <div class="card">
+          <h4 style="margin:0 0 6px;">📺 Paid Channels & Live Badges</h4>
+          <p style="font-size:12px; color:var(--muted); margin:0 0 8px;">क्रिएटर के एक्सक्लूसिव चैनल जॉइन करें या लाइव चैट के लिए Live Badge लें।</p>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button class="btn btn-outline btn-sm" type="button" onclick="quickOrder('Paid Channel Access (₹99)')">🔒 Paid Channel (₹99)</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="quickOrder('Live Supporter Badge (₹49)')">🏅 Live Badge (₹49)</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="monetizeShopView" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="font-size:13px;">In-App Purchases & Shopping Ads</strong>
+          <button class="btn btn-outline btn-sm" type="button" onclick="openModal('addProductModal')">+ प्रोडक्ट / एफिलिएट जोड़ें</button>
+        </div>
+        <div id="digitalStoreGrid" class="store-grid"></div>
+      </div>
+
+      <div id="monetizePromoView" style="display:none;">
+        <div class="card">
+          <h4 style="margin:0 0 8px;">📢 Paid Promotion & Product Promotion</h4>
+          <div class="field">
+            <label>प्रमोशन प्रकार चुनें</label>
+            <select id="promoType">
+              <option value="Paid Promotion - Sponsored Post">Sponsored Post Boost (₹199)</option>
+              <option value="Paid Promotion - Sponsored Reel">Sponsored Reel Boost (₹299)</option>
+              <option value="Product Promotion & Shopping Ad">Product Promotion / Shopping Ad (₹499)</option>
+              <option value="Business Account Promotion">Business Account Campaign (₹999)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>प्रोडक्ट / पोस्ट लिंक और लक्ष्य</label>
+            <textarea id="promoDetails" rows="3" placeholder="अपने प्रोडक्ट, वेबसाइट या पोस्ट का लिंक और विवरण लिखें..."></textarea>
+          </div>
+          <button class="btn btn-primary" type="button" onclick="submitPromotionRequest()">प्रमोशन रिक्वेस्ट भेजें</button>
+        </div>
+      </div>
+
+      <div id="monetizeMarketView" style="display:none;">
+        <div class="card">
+          <h4 style="margin:0 0 6px;">🤝 Creator Marketplace & Business Account</h4>
+          <p style="font-size:12px; color:var(--muted); margin:0 0 8px;">ब्रांड डील्स, स्पॉन्सरशिप, Affiliate Marketing और Ad Revenue Sharing के लिए अपना प्रोफ़ाइल मोड चुनें।</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" type="button" onclick="setAccountType('creator')">🎨 Creator Mode चालू करें</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="setAccountType('business')">🏢 Business Account चालू करें</button>
+          </div>
+        </div>
+        <div id="myServiceRequestsList"></div>
+      </div>
+    </section>
+
+    <!-- 6. PROFILE SECTION -->
+    <section id="profileSection" class="section"></section>
+
+    <!-- 7. SETTINGS & SECURITY SECTION -->
+    <section id="settingsSection" class="section">
+      <h3 style="margin-top:0;">⚙️ App Settings & Security</h3>
+
+      <div class="setting-item">
+        <div>
+          <h4>🌓 Dark Mode / Light Mode</h4>
+          <p>ऐप की थीम डार्क या लाइट में बदलें</p>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" onclick="toggleTheme()" id="themeSettingBtn">Dark / Light</button>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <h4>🌐 Language Settings</h4>
+          <p id="langStatusText">वर्तमान भाषा: हिन्दी (Hindi)</p>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" onclick="toggleLanguage()">हिन्दी / English</button>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <h4>🔔 Push Notifications</h4>
+          <p id="pushStatusText">नोटिफ़िकेशन स्थिति: बंद</p>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" onclick="enablePushNotifications()">चालू करें</button>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <h4>📱 QR Profile</h4>
+          <p>अपनी प्रोफ़ाइल का QR कोड देखें और शेयर करें</p>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" onclick="openQrModal()">QR दिखाएँ</button>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <h4>🔐 Change Password & Security</h4>
+          <p>नया पासवर्ड बदलें या ईमेल/OTP से रीसेट करें</p>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" onclick="openModal('changePasswordModal')">बदलें</button>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <h4>📦 Account Archive & Recently Deleted</h4>
+          <p>आर्काइव की गई या हाल ही में डिलीट की गई पोस्ट देखें</p>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" onclick="openArchiveView()">खोलें</button>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <h4>📥 Data Download</h4>
+          <p>अपनी प्रोफ़ाइल, पोस्ट और मैसेज का JSON बैकअप डाउनलोड करें</p>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" onclick="downloadUserData()">डाउनलोड</button>
+      </div>
+
+      <div class="setting-item">
+        <div>
+          <h4>👥 Multiple Accounts</h4>
+          <p>इस डिवाइस पर सेव किए गए अकाउंट्स के बीच स्विच करें</p>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" onclick="openMultiAccountModal()">स्विच करें</button>
+      </div>
+
+      <button class="btn btn-danger" style="width:100%; margin-top:8px;" type="button" onclick="signOutUser()">लॉगआउट करें</button>
+    </section>
+  </div>
+
+  <!-- MODALS -->
+  <!-- CREATE STORY WITH SONG MODAL -->
+  <div id="createStoryModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="margin-top:0;">✨ नई स्टोरी लगाएँ (गाने के साथ)</h3>
+      <div class="field">
+        <label>स्टोरी कैप्शन / टेक्स्ट</label>
+        <input id="storyCaptionInput" type="text" placeholder="आज का पल या मूड लिखें..." />
+      </div>
+      <div class="field">
+        <label>फ़ोटो या वीडियो चुनें</label>
+        <input id="storyMediaFile" type="file" accept="image/*,video/*" />
+      </div>
+      <div class="field">
+        <label>🎵 स्टोरी के लिए गाना चुनें</label>
+        <select id="storySongSelect">
+          <option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3|🎵 Lo-Fi Chill Song">🎵 Lo-Fi Chill Song</option>
+          <option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3|🎶 Dil Se Melody">🎶 Dil Se Melody</option>
+          <option value="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3|🔥 Party & Reel Beat">🔥 Party & Reel Beat</option>
+          <option value="">🔇 बिना गाने के (Mute)</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button id="publishStoryBtn" class="btn btn-primary" type="button" onclick="publishStory()">स्टोरी लगाएँ</button>
+        <button class="btn btn-outline" type="button" onclick="closeModal('createStoryModal')">रद्द करें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW STORY MODAL WITH AUDIO PLAYER -->
+  <div id="viewStoryModal" class="modal-backdrop">
+    <div class="modal-card" style="text-align:center;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <strong id="viewerStoryAuthor">@user</strong>
+        <button class="btn btn-outline btn-sm" type="button" onclick="closeStoryViewer()">✕ बंद करें</button>
+      </div>
+      <div id="viewerStorySongBadge" style="font-size:12px; font-weight:700; color:var(--primary); background:var(--primary-soft); padding:6px 10px; border-radius:999px; display:inline-block; margin-bottom:8px;">🎵 गाना चल रहा है...</div>
+      <div id="viewerStoryMediaBox" style="margin:6px 0;"></div>
+      <p id="viewerStoryCaption" style="font-size:14px; margin:8px 0;"></p>
+      <audio id="storyAudioPlayer" controls style="width:100%; margin-top:6px;"></audio>
+    </div>
+  </div>
+
+  <div id="changePasswordModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="margin-top:0;">🔐 Change / Reset Password</h3>
+      <p style="font-size:12px; color:var(--muted);">मज़बूत पासवर्ड के लिए कम से कम 6–8 अक्षर, अंक और प्रतीक का उपयोग करें।</p>
+      <div class="field">
+        <label>New Password (नया पासवर्ड)</label>
+        <input id="newResetPassword" type="password" placeholder="नया पासवर्ड लिखें" oninput="updatePwStrength(this.value, 'modalPwBar')" />
+        <div class="pw-meter"><div id="modalPwBar" class="pw-meter-bar"></div></div>
+      </div>
+      <div class="field">
+        <label>Confirm New Password (पासवर्ड की पुष्टि करें)</label>
+        <input id="confirmResetPassword" type="password" placeholder="नया पासवर्ड दोबारा लिखें" />
+      </div>
+      <div class="modal-actions">
+        <button id="saveNewPasswordBtn" class="btn btn-primary" type="button" onclick="submitNewPassword()">पासवर्ड सेव करें</button>
+        <button class="btn btn-outline" type="button" onclick="closeModal('changePasswordModal')">बंद करें</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="otpResetModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="margin-top:0;">🔢 ऐप के अंदर Password Reset</h3><p style="font-size:12px;color:var(--muted);">ईमेल OTP इसी ऐप में डालें। किसी बाहरी Reset वेबसाइट की जरूरत नहीं।</p>
+      <div class="field">
+        <label>ईमेल पता</label>
+        <input id="otpEmailInput" type="email" placeholder="example@gmail.com" />
+      </div>
+      <button class="btn btn-secondary" style="margin-bottom:10px;" type="button" onclick="sendEmailOtp()">OTP कोड भेजें</button>
+      <div class="field">
+        <label>ईमेल पर आया OTP लिखें</label>
+        <input id="otpTokenInput" type="text" placeholder="6-अंकों का OTP" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" onclick="verifyEmailOtpAndReset()">OTP वेरिफ़ाई करें</button>
+        <button class="btn btn-outline" type="button" onclick="closeModal('otpResetModal')">रद्द करें</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="qrProfileModal" class="modal-backdrop">
+    <div class="modal-card" style="text-align:center;">
+      <h3 style="margin-top:0;">📱 QR Profile</h3>
+      <img id="qrCodeImage" src="" alt="Profile QR Code" style="width:200px; height:200px; border-radius:12px; border:1px solid var(--border); padding:8px; background:#fff;" />
+      <p id="qrProfileHandle" style="font-weight:700; margin:8px 0 4px;"></p>
+      <p style="font-size:12px; color:var(--muted); margin:0 0 10px;">प्रोफ़ाइल लिंक शेयर करने के लिए इसे स्कैन करें या कॉपी करें।</p>
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" onclick="copyProfileLink()">लिंक कॉपी करें</button>
+        <button class="btn btn-outline" type="button" onclick="closeModal('qrProfileModal')">बंद करें</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="multiAccountModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="margin-top:0;">👥 Multiple Accounts</h3>
+      <p style="font-size:12px; color:var(--muted);">इस डिवाइस पर सेव अकाउंट्स या नया अकाउंट जोड़ें:</p>
+      <div id="savedAccountsList"></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" onclick="addAnotherAccount()">+ दूसरा अकाउंट लॉगिन करें</button>
+        <button class="btn btn-outline" type="button" onclick="closeModal('multiAccountModal')">बंद करें</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editProfileModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="margin-top:0;">Edit Profile</h3>
+      <div class="field"><label>नाम (Full Name)</label><input id="editFullName" type="text" /></div>
+      <div class="field"><label>यूज़रनेम (Username)</label><input id="editUsername" type="text" /></div>
+      <div class="field"><label>Bio</label><textarea id="editBio" rows="3"></textarea></div>
+      <div class="field">
+        <label>Account Type</label>
+        <select id="editAccountType">
+          <option value="personal">Personal Account</option>
+          <option value="creator">Creator Account</option>
+          <option value="business">Business Account</option>
+        </select>
+      </div>
+      <div class="field"><label>प्रोफ़ाइल फ़ोटो</label><input id="editAvatarFile" type="file" accept="image/*" /></div>
+      <div class="field">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <input id="editIsPrivate" type="checkbox" style="width:auto;" />
+          <span>Private Account</span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button id="saveProfileBtn" class="btn btn-primary" type="button" onclick="saveProfileChanges()">सेव करें</button>
+        <button class="btn btn-outline" type="button" onclick="closeModal('editProfileModal')">रद्द करें</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="addProductModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="margin-top:0;">🛍️ प्रोडक्ट / एफिलिएट आइटम जोड़ें</h3>
+      <div class="field"><label>आइटम का नाम</label><input id="prodTitle" type="text" placeholder="जैसे: Social Media Poster Pack" /></div>
+      <div class="field"><label>कीमत (₹ में)</label><input id="prodPrice" type="number" placeholder="99" /></div>
+      <div class="field"><label>Affiliate / Product Link (वैकल्पिक)</label><input id="prodUrl" type="text" placeholder="https://..." /></div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" onclick="saveDigitalProduct()">स्टोर में जोड़ें</button>
+        <button class="btn btn-outline" type="button" onclick="closeModal('addProductModal')">रद्द करें</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-home" type="button" onclick="switchTab('home')">🏠<span data-i18n="nav_home">Home</span></button>
+    <button class="nav-btn" id="nav-create" type="button" onclick="switchTab('create')">➕<span data-i18n="nav_create">Create</span></button>
+    <button class="nav-btn" id="nav-chat" type="button" onclick="switchTab('chat')">💬<span data-i18n="nav_chat">Chat</span></button>
+    <button class="nav-btn" id="nav-earn" type="button" onclick="switchTab('earn')">🛍️<span data-i18n="nav_store">Store</span></button>
+    <button class="nav-btn" id="nav-profile" type="button" onclick="openOwnProfile()">👤<span data-i18n="nav_profile">Profile</span></button>
+  </nav>
+
+  <script>
+    const SUPABASE_URL = "https://ubiugdpjogirgkolkzve.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_o6d-xVNza6_zQpRl-Lh4JQ_-aMbNOHq";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let isSignupMode = true;
+    let currentUser = null;
+    let currentProfile = null;
+    let viewedUserId = null;
+    let activeProfileTab = "posts";
+    let activeChatPartner = null;
+    let chatPollTimer = null;
+    let currentLang = localStorage.getItem("ss_lang") || "hi";
+
+    const I18N = {
+      hi: { nav_home: "होम", nav_create: "बनाएँ", nav_chat: "चैट", nav_store: "स्टोर", nav_profile: "प्रोफ़ाइल", nav_earn: "👑 क्रिएटर हब", feed_title: "ताज़ा पोस्ट व रील्स" },
+      en: { nav_home: "Home", nav_create: "Create", nav_chat: "Chat", nav_store: "Store", nav_profile: "Profile", nav_earn: "👑 Creator Hub", feed_title: "Latest Posts & Reels" }
+    };
+
+    function applyLanguage() {
+      const dict = I18N[currentLang] || I18N.hi;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+      const langEl = document.getElementById("langStatusText");
+      if (langEl) langEl.textContent = currentLang === "hi" ? "वर्तमान भाषा: हिन्दी (Hindi)" : "Current Language: English";
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === "hi" ? "en" : "hi";
+      localStorage.setItem("ss_lang", currentLang);
+      applyLanguage();
+      showToast(currentLang === "hi" ? "भाषा हिन्दी सेट की गई" : "Language set to English");
+    }
+
+    function applySavedTheme() {
+      const dark = localStorage.getItem("ss_theme") !== "light";
+      document.body.classList.toggle("dark-mode", dark);
+      document.getElementById("themeQuickBtn").textContent = dark ? "☀️" : "🌙";
+    }
+
+    function toggleTheme() {
+      const nextDark = !document.body.classList.contains("dark-mode");
+      localStorage.setItem("ss_theme", nextDark ? "dark" : "light");
+      applySavedTheme();
+      showToast(nextDark ? "Dark Mode चालू हो गया" : "Light Mode चालू हो गया");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.style.display = "none"; }, 3400);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function updatePwStrength(val, barId) {
+      const bar = document.getElementById(barId);
+      if (!bar) return;
+      let score = 0;
+      if (val.length >= 6) score += 35;
+      if (val.length >= 8) score += 25;
+      if (/[0-9]/.test(val)) score += 20;
+      if (/[^A-Za-z0-9]/.test(val)) score += 20;
+      bar.style.width = score + "%";
+      bar.style.background = score < 40 ? "#ef4444" : (score < 75 ? "#f59e0b" : "#22c55e");
+    }
+
+    sb.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        openModal("changePasswordModal");
+        showToast("कृपया नया पासवर्ड सेट करें।");
+      }
+    });
+
+    function openResetOtp() {
+      const authEmail = document.getElementById("authEmail").value.trim();
+      if (authEmail) document.getElementById("otpEmailInput").value = authEmail;
+      document.getElementById("otpTokenInput").value = "";
+      openModal("otpResetModal");
+    }
+
+    // Keep the complete recovery flow inside this app: send a recovery OTP,
+    // verify it as a recovery token, then let the user set a new password.
+    async function handleForgotPassword() {
+      openResetOtp();
+      showToast("अपना ईमेल डालकर Email OTP Reset चुनें।");
+    }
+
+    async function sendEmailOtp() {
+      const email = document.getElementById("otpEmailInput").value.trim().toLowerCase();
+      if (!email) { showToast("ईमेल पता लिखें।"); return; }
+      const btn = document.querySelector('#otpResetModal button[onclick="sendEmailOtp()"]');
+      if (btn) { btn.disabled = true; btn.textContent = "OTP भेजा जा रहा है..."; }
+      try {
+        const { error } = await sb.auth.resetPasswordForEmail(email);
+        if (error) throw error;
+        showToast("पासवर्ड रीसेट OTP ईमेल पर भेज दिया गया है। अपना Inbox/Spam देखें।");
+      } catch (err) {
+        showToast("OTP नहीं भेजा गया: " + (err?.message || err));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "OTP कोड भेजें"; }
+      }
+    }
+
+    async function verifyEmailOtpAndReset() {
+      const email = document.getElementById("otpEmailInput").value.trim().toLowerCase();
+      const token = document.getElementById("otpTokenInput").value.trim().replace(/\\s+/g, "");
+      if (!email || !token) { showToast("ईमेल और OTP दोनों भरें।"); return; }
+      const btn = document.querySelector('#otpResetModal button[onclick="verifyEmailOtpAndReset()"]');
+      if (btn) { btn.disabled = true; btn.textContent = "जाँच हो रही है..."; }
+      try {
+        const { data, error } = await sb.auth.verifyOtp({ email, token, type: "recovery" });
+        if (error) throw error;
+        if (!data?.session) throw new Error("Recovery session नहीं बना। Supabase Email Template में OTP token सेटिंग जाँचें।");
+        closeModal("otpResetModal");
+        openModal("changePasswordModal");
+        showToast("OTP सही है। अब नया पासवर्ड सेट करें।");
+      } catch (err) {
+        showToast("OTP गलत या एक्सपायर है: " + (err?.message || err));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "OTP वेरिफ़ाई करें"; }
+      }
+    }
+
+    async function submitNewPassword() {
+      const p1 = document.getElementById("newResetPassword").value;
+      const p2 = document.getElementById("confirmResetPassword").value;
+      if (!p1 || p1.length < 6) { showToast("नया पासवर्ड कम से कम 6 अक्षर का होना चाहिए।"); return; }
+      if (p1 !== p2) { showToast("New Password और Confirm New Password मेल नहीं खा रहे।"); return; }
+
+      const btn = document.getElementById("saveNewPasswordBtn");
+      btn.disabled = true;
+      btn.textContent = "सेव हो रहा है...";
+      try {
+        const { error } = await sb.auth.updateUser({ password: p1 });
+        if (error) throw error;
+        document.getElementById("newResetPassword").value = "";
+        document.getElementById("confirmResetPassword").value = "";
+        closeModal("changePasswordModal");
+        showToast("पासवर्ड सफलतापूर्वक बदल दिया गया!");
+        await initApp();
+      } catch (err) {
+        showToast("एरर: " + (err?.message || err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "पासवर्ड सेव करें";
+      }
+    }
+
+    function switchTab(tabName) {
+      if (!currentUser) {
+        document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+        document.getElementById("authSection").classList.add("active");
+        return;
+      }
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+
+      const map = {
+        home: ["homeSection", "nav-home"],
+        create: ["createSection", "nav-create"],
+        chat: ["chatSection", "nav-chat"],
+        earn: ["earnSection", "nav-earn"],
+        profile: ["profileSection", "nav-profile"],
+        settings: ["settingsSection", null]
+      };
+      const target = map[tabName] || map.home;
+      document.getElementById(target[0]).classList.add("active");
+      if (target[1]) document.getElementById(target[1]).classList.add("active");
+
+      if (tabName === "home") loadHomeFeed();
+      if (tabName === "chat") loadChatUsers();
+      if (tabName === "earn") loadMonetizationData();
+      if (tabName === "profile") renderProfile(viewedUserId || currentUser.id);
+    }
+
+    function openOwnProfile() {
+      if (currentUser) viewedUserId = currentUser.id;
+      activeProfileTab = "posts";
+      switchTab("profile");
+    }
+
+    function toggleAuthMode() {
+      isSignupMode = !isSignupMode;
+      document.getElementById("authTitle").textContent = isSignupMode ? "नया अकाउंट बनाएँ" : "लॉगिन करें";
+      document.getElementById("signupFields").style.display = isSignupMode ? "block" : "none";
+      document.getElementById("authSubmitBtn").textContent = isSignupMode ? "साइनअप करें" : "लॉगिन करें";
+      document.getElementById("authSwitchBtn").textContent = isSignupMode ? "पहले से अकाउंट है? लॉगिन करें" : "नया अकाउंट बनाना है? साइनअप करें";
+    }
+
+    function rememberAccountLocally(email, username) {
+      if (!email) return;
+      const list = JSON.parse(localStorage.getItem("ss_saved_accounts") || "[]");
+      const filtered = list.filter(a => a.email !== email);
+      filtered.unshift({ email, username: username || email.split("@")[0] });
+      localStorage.setItem("ss_saved_accounts", JSON.stringify(filtered.slice(0, 5)));
+    }
+
+    async function handleAuthSubmit() {
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      if (!email || !password) { showToast("कृपया ईमेल और पासवर्ड भरें।"); return; }
+
+      try {
+        if (isSignupMode) {
+          const fullName = document.getElementById("signupName").value.trim();
+          const username = document.getElementById("signupUsername").value.trim().toLowerCase().replace(/\s+/g, "_");
+          const accountType = document.getElementById("signupAccountType").value;
+          const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: fullName, username } } });
+          if (error) throw error;
+          if (data.user) {
+            await sb.from("profiles").upsert({
+              id: data.user.id,
+              full_name: fullName || username || "User",
+              username: username || `user_${data.user.id.slice(0, 6)}`,
+              bio: accountType !== "personal" ? `Account: ${accountType}` : "",
+              is_private: false,
+              last_seen: new Date().toISOString()
+            });
+          }
+          rememberAccountLocally(email, username);
+          showToast("साइनअप सफल!");
+        } else {
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          rememberAccountLocally(email, "");
+          showToast("लॉगिन सफल!");
+        }
+        await initApp();
+      } catch (err) {
+        showToast(err?.message || String(err));
+      }
+    }
+
+    async function signOutUser() {
+      await sb.auth.signOut();
+      currentUser = null;
+      currentProfile = null;
+      clearInterval(chatPollTimer);
+      await initApp();
+    }
+
+    async function updateOnlineHeartbeat() {
+      if (!currentUser) return;
+      await sb.from("profiles").update({ last_seen: new Date().toISOString() }).eq("id", currentUser.id);
+    }
+
+    async function initApp() {
+      applySavedTheme();
+      applyLanguage();
+
+      if (window.location.hash && window.location.hash.includes("type=recovery")) {
+        openModal("changePasswordModal");
+      }
+
+      try {
+        const { data } = await sb.auth.getUser();
+        currentUser = data?.user || null;
+      } catch (e) {
+        currentUser = null;
+      }
+
+      if (!currentUser) {
+        switchTab("auth");
+        return;
+      }
+
+      const { data: prof } = await sb.from("profiles").select("*").eq("id", currentUser.id).maybeSingle();
+      if (!prof) {
+        await sb.from("profiles").upsert({
+          id: currentUser.id,
+          full_name: currentUser.email?.split("@")[0] || "User",
+          username: `user_${currentUser.id.slice(0, 6)}`,
+          bio: "",
+          is_private: false,
+          last_seen: new Date().toISOString()
+        });
+      } else {
+        currentProfile = prof;
+        rememberAccountLocally(currentUser.email, prof.username);
+      }
+
+      updateOnlineHeartbeat();
+      setInterval(updateOnlineHeartbeat, 30000);
+      viewedUserId = currentUser.id;
+      switchTab("home");
+    }
+
+    function getLocalPostStatusMap() {
+      return JSON.parse(localStorage.getItem("ss_post_flags") || "{}");
+    }
+    function setPostFlag(postId, status) {
+      const map = getLocalPostStatusMap();
+      if (!status) delete map[postId];
+      else map[postId] = status;
+      localStorage.setItem("ss_post_flags", JSON.stringify(map));
+      showToast(status === "archived" ? "पोस्ट Archive में भेजी गई" : (status === "deleted" ? "Recently Deleted में भेजी गई" : "पोस्ट रिस्टोर हो गई!"));
+      renderProfile(currentUser.id);
+    }
+
+    
+    // --- STORIES & SONGS FEATURE ---
+    let activeStoriesCache = [];
+
+    function getLocalStories() {
+      return JSON.parse(localStorage.getItem("ss_local_stories") || "[]");
+    }
+
+    function saveLocalStory(storyObj) {
+      const list = getLocalStories();
+      list.unshift(storyObj);
+      localStorage.setItem("ss_local_stories", JSON.stringify(list.slice(0, 25)));
+    }
+
+    async function loadStoriesStrip() {
+      const container = document.getElementById("storiesListContainer");
+      if (!container) return;
+
+      let dbStories = [];
+      try {
+        const { data } = await sb.from("stories").select("*").order("created_at", { ascending: false }).limit(20);
+        if (data) dbStories = data;
+      } catch (e) {}
+
+      const localStories = getLocalStories();
+      const merged = [...dbStories, ...localStories];
+      activeStoriesCache = merged;
+
+      if (merged.length === 0) {
+        container.innerHTML = `<span style="font-size:12px; color:var(--muted); align-self:center;">अभी कोई स्टोरी नहीं है—पहली स्टोरी लगाएँ!</span>`;
+        return;
+      }
+
+      container.innerHTML = merged.map((st, idx) => {
+        const author = st.username || "Creator";
+        const songLabel = st.song_title ? `🎵 ${st.song_title}` : "स्टोरी";
+        return `
+          <div onclick="openStoryViewer(${idx})" style="display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; min-width:68px;">
+            <div style="width:58px; height:58px; border-radius:50%; padding:2px; background:linear-gradient(135deg,#7c3aed,#db2777,#f59e0b); display:flex; align-items:center; justify-content:center;">
+              <img src="${st.media_url && !st.is_video ? st.media_url : (currentProfile?.avatar_url || 'https://via.placeholder.com/60?text=S')}" alt="" style="width:100%; height:100%; border-radius:50%; object-fit:cover; background:var(--surface);" />
+            </div>
+            <span style="font-size:11px; font-weight:600; max-width:68px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${author}</span>
+            <span style="font-size:9px; color:var(--primary); max-width:68px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${songLabel}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function publishStory() {
+      if (!currentUser) return;
+      const btn = document.getElementById("publishStoryBtn");
+      btn.disabled = true;
+      btn.textContent = "अपलोड हो रहा है...";
+      try {
+        const caption = document.getElementById("storyCaptionInput").value.trim();
+        const file = document.getElementById("storyMediaFile").files?.[0];
+        const songRaw = document.getElementById("storySongSelect").value;
+        const [songUrl, songTitle] = songRaw ? songRaw.split("|") : ["", ""];
+
+        let mediaUrl = "";
+        let isVideo = false;
+        if (file) {
+          isVideo = file.type.startsWith("video/");
+          try {
+            const ext = file.name.split(".").pop() || "jpg";
+            const path = `stories/${currentUser.id}_${Date.now()}.${ext}`;
+            const { error: upErr } = await sb.storage.from("media").upload(path, file, { upsert: true });
+            if (!upErr) {
+              mediaUrl = sb.storage.from("media").getPublicUrl(path).data.publicUrl;
+            }
+          } catch (e) {}
+          if (!mediaUrl && !isVideo) {
+            mediaUrl = await new Promise(res => {
+              const reader = new FileReader();
+              reader.onload = () => res(reader.result);
+              reader.readAsDataURL(file);
+            });
+          }
+        }
+
+        const storyPayload = {
+          id: "st_" + Date.now(),
+          user_id: currentUser.id,
+          username: currentProfile?.username || currentUser.email?.split("@")[0] || "user",
+          caption: caption || "",
+          media_url: mediaUrl,
+          is_video: isVideo,
+          song_url: songUrl || "",
+          song_title: songTitle || "",
+          created_at: new Date().toISOString()
+        };
+
+        saveLocalStory(storyPayload);
+        try {
+          await sb.from("stories").insert({
+            user_id: currentUser.id,
+            caption: storyPayload.caption,
+            media_url: storyPayload.media_url,
+            song_url: storyPayload.song_url,
+            song_title: storyPayload.song_title
+          });
+        } catch (e) {}
+
+        document.getElementById("storyCaptionInput").value = "";
+        document.getElementById("storyMediaFile").value = "";
+        closeModal("createStoryModal");
+        showToast(songTitle ? `स्टोरी "${songTitle}" गाने के साथ लग गई!` : "स्टोरी लग गई!");
+        await loadStoriesStrip();
+      } catch (err) {
+        showToast("एरर: " + (err?.message || err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "स्टोरी लगाएँ";
+      }
+    }
+
+    function openStoryViewer(index) {
+      const st = activeStoriesCache[index];
+      if (!st) return;
+      document.getElementById("viewerStoryAuthor").textContent = `@${st.username || "user"}`;
+      document.getElementById("viewerStorySongBadge").textContent = st.song_title ? `🎵 ${st.song_title}` : "🔇 बिना गाने के";
+      document.getElementById("viewerStoryCaption").textContent = st.caption || "";
+
+      const box = document.getElementById("viewerStoryMediaBox");
+      if (st.media_url) {
+        box.innerHTML = st.is_video
+          ? `<video src="${st.media_url}" controls autoplay playsinline style="width:100%; max-height:300px; border-radius:12px; background:#000;"></video>`
+          : `<img src="${st.media_url}" alt="Story" style="width:100%; max-height:300px; border-radius:12px; object-fit:cover;" />`;
+      } else {
+        box.innerHTML = `<div style="padding:36px 16px; border-radius:12px; background:var(--primary-soft); font-weight:700;">${st.caption || "Sameer Social Story"}</div>`;
+      }
+
+      const audio = document.getElementById("storyAudioPlayer");
+      if (st.song_url) {
+        audio.style.display = "block";
+        audio.src = st.song_url;
+        audio.play().catch(() => {});
+      } else {
+        audio.pause();
+        audio.style.display = "none";
+      }
+      openModal("viewStoryModal");
+    }
+
+    function closeStoryViewer() {
+      const audio = document.getElementById("storyAudioPlayer");
+      audio.pause();
+      closeModal("viewStoryModal");
+    }
+
+    async function loadHomeFeed() {
+      loadStoriesStrip();
+      const box = document.getElementById("homeFeedList");
+      box.innerHTML = "<p style='color:var(--muted);'>लोड हो रहा है...</p>";
+
+      const { data: posts, error } = await sb
+        .from("posts")
+        .select("*, profiles(id, full_name, username, avatar_url, is_private, is_premium)")
+        .order("created_at", { ascending: false })
+        .limit(35);
+
+      const flags = getLocalPostStatusMap();
+      const visiblePosts = (posts || []).filter(p => !flags[p.id]);
+
+      if (error || visiblePosts.length === 0) {
+        box.innerHTML = "<div class='card'>अभी कोई पोस्ट या रील नहीं है। Create से पहली पोस्ट डालें!</div>";
+        return;
+      }
+
+      box.innerHTML = visiblePosts.map(p => {
+        const u = p.profiles || {};
+        const isReel = String(p.type || "").includes("reel") || p.is_reel;
+        const isSponsored = String(p.type || "").startsWith("sponsored");
+        return `
+          <div class="card">
+            ${isSponsored ? '<span class="sponsored-tag">📢 Sponsored</span>' : ''}
+            <div class="card-header">
+              <div class="user-chip" onclick="openUserProfile('${p.user_id}')">
+                <img class="mini-avatar" src="${u.avatar_url || 'https://via.placeholder.com/60?text=U'}" alt="" />
+                <div>
+                  <strong style="font-size:14px;">${u.full_name || u.username || 'User'} ${u.is_premium ? '👑' : ''}</strong>
+                  <div style="font-size:12px; color:var(--muted);">@${u.username || 'user'} • ${isReel ? 'Reel' : 'Post'}</div>
+                </div>
+              </div>
+              <button class="btn btn-outline btn-sm" type="button" onclick="openUserProfile('${p.user_id}')">प्रोफ़ाइल</button>
+            </div>
+            ${p.media_url ? (isReel
+              ? `<video class="feed-media" src="${p.media_url}" controls playsinline></video>`
+              : `<img class="feed-media" src="${p.media_url}" alt="Post" />`) : ""}
+            <p style="margin:6px 0 0; font-size:14px;">${p.caption || ""}</p>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openUserProfile(uid) {
+      viewedUserId = uid;
+      activeProfileTab = "posts";
+      switchTab("profile");
+    }
+
+    async function publishPost() {
+      if (!currentUser) return;
+      const btn = document.getElementById("publishPostBtn");
+      btn.disabled = true;
+      btn.textContent = "पब्लिश हो रहा है...";
+      try {
+        const type = document.getElementById("postType").value;
+        const rawCaption = document.getElementById("postCaption").value.trim();
+        const postSongRaw = document.getElementById("postSongSelect")?.value || "";
+        const [, postSongTitle] = postSongRaw ? postSongRaw.split("|") : ["", ""];
+        const caption = postSongTitle ? `${rawCaption}\n🎵 ${postSongTitle}`.trim() : rawCaption;
+        const file = document.getElementById("postMediaFile").files?.[0];
+        let mediaUrl = "";
+        if (file) {
+          const ext = file.name.split(".").pop() || "jpg";
+          const path = `posts/${currentUser.id}_${Date.now()}.${ext}`;
+          const { error: upErr } = await sb.storage.from("media").upload(path, file, { upsert: true });
+          if (upErr) throw upErr;
+          mediaUrl = sb.storage.from("media").getPublicUrl(path).data.publicUrl;
+        }
+        const { error } = await sb.from("posts").insert({ user_id: currentUser.id, type, caption, media_url: mediaUrl });
+        if (error) throw error;
+        document.getElementById("postCaption").value = "";
+        document.getElementById("postMediaFile").value = "";
+        showToast("पब्लिश हो गया!");
+        switchTab("home");
+      } catch (err) {
+        showToast("एरर: " + (err?.message || err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "पब्लिश करें";
+      }
+    }
+
+    async function renderProfile(targetId) {
+      viewedUserId = targetId || currentUser.id;
+      const isOwn = viewedUserId === currentUser.id;
+      const container = document.getElementById("profileSection");
+
+      const { data: profile } = await sb.from("profiles").select("*").eq("id", viewedUserId).maybeSingle();
+      if (!profile) { container.innerHTML = "<p>प्रोफ़ाइल लोड नहीं हो सकी।</p>"; return; }
+      if (isOwn) currentProfile = profile;
+
+      const [{ count: followersCount }, { count: followingCount }, { data: followRow }] = await Promise.all([
+        sb.from("follows").select("*", { count: "exact", head: true }).eq("following_id", viewedUserId),
+        sb.from("follows").select("*", { count: "exact", head: true }).eq("follower_id", viewedUserId),
+        sb.from("follows").select("id").eq("follower_id", currentUser.id).eq("following_id", viewedUserId).maybeSingle()
+      ]);
+
+      const isFollowing = Boolean(followRow);
+      const canSeeContent = isOwn || !profile.is_private || isFollowing;
+      const flags = getLocalPostStatusMap();
+
+      let allPosts = [];
+      if (canSeeContent) {
+        const { data: postsData } = await sb.from("posts").select("*").eq("user_id", viewedUserId).order("created_at", { ascending: false });
+        allPosts = postsData || [];
+      }
+
+      const activePosts = allPosts.filter(p => !flags[p.id]);
+      const archivedPosts = allPosts.filter(p => flags[p.id] === "archived");
+      const deletedPosts = allPosts.filter(p => flags[p.id] === "deleted");
+
+      let visibleItems = activePosts.filter(p => !String(p.type || "").includes("reel") && !p.is_reel);
+      if (activeProfileTab === "reels") visibleItems = activePosts.filter(p => String(p.type || "").includes("reel") || p.is_reel);
+      if (activeProfileTab === "archive") visibleItems = archivedPosts;
+      if (activeProfileTab === "deleted") visibleItems = deletedPosts;
+
+      const avatarUrl = profile.avatar_url || "https://via.placeholder.com/120?text=User";
+      const isBiz = (profile.bio || "").includes("business");
+
+      const buttonsHtml = isOwn
+        ? `<button class="btn btn-outline btn-sm" type="button" onclick="openEditModal()">Edit Profile</button>
+           <button class="btn btn-outline btn-sm" type="button" onclick="openQrModal()">📱 QR Profile</button>
+           <button class="btn btn-outline btn-sm" type="button" onclick="togglePrivacy()">${profile.is_private ? "🔒 Private" : "🌐 Public"}</button>
+           <button class="btn btn-outline btn-sm" type="button" onclick="switchTab('settings')">⚙️ Settings</button>`
+        : `<button class="btn btn-primary btn-sm" style="width:auto;" type="button" onclick="toggleFollow('${viewedUserId}', ${isFollowing})">${isFollowing ? "Following" : "Follow"}</button>
+           <button class="btn btn-outline btn-sm" type="button" onclick="startDirectChat('${viewedUserId}')">💬 Message</button>
+           <button class="btn btn-outline btn-sm" type="button" onclick="openOwnProfile()">मेरी प्रोफ़ाइल</button>`;
+
+      const extraTabs = isOwn
+        ? `<button class="tab-btn ${activeProfileTab === "archive" ? "active" : ""}" type="button" onclick="switchProfileTab('archive')">Archive (${archivedPosts.length})</button>
+           <button class="tab-btn ${activeProfileTab === "deleted" ? "active" : ""}" type="button" onclick="switchProfileTab('deleted')">Deleted (${deletedPosts.length})</button>`
+        : "";
+
+      const bodyHtml = canSeeContent
+        ? `<div class="tabs-bar">
+             <button class="tab-btn ${activeProfileTab === "posts" ? "active" : ""}" type="button" onclick="switchProfileTab('posts')">Posts</button>
+             <button class="tab-btn ${activeProfileTab === "reels" ? "active" : ""}" type="button" onclick="switchProfileTab('reels')">Reels</button>
+             ${extraTabs}
+           </div>
+           <div class="profile-grid">
+             ${visibleItems.map(item => `
+               <div class="grid-item">
+                 ${item.media_url
+                   ? (String(item.type || "").includes("reel") ? `<video src="${item.media_url}" muted playsinline></video>` : `<img src="${item.media_url}" alt="Post" />`)
+                   : `<span>${item.caption || "पोस्ट"}</span>`}
+                 ${isOwn ? `<div class="grid-actions">
+                   ${activeProfileTab === "archive" || activeProfileTab === "deleted"
+                     ? `<button class="grid-mini-btn" type="button" onclick="setPostFlag('${item.id}', '')">Restore</button>`
+                     : `<button class="grid-mini-btn" type="button" onclick="setPostFlag('${item.id}', 'archived')">📦</button>
+                        <button class="grid-mini-btn" type="button" onclick="setPostFlag('${item.id}', 'deleted')">🗑️</button>`}
+                 </div>` : ""}
+               </div>
+             `).join("") || `<div style="grid-column:1/-1; text-align:center; padding:20px; color:var(--muted);">इस सेक्शन में अभी कोई आइटम नहीं है।</div>`}
+           </div>`
+        : `<div class="private-box"><h4 style="margin:0 0 6px;">🔒 Private Account</h4><p style="margin:0; color:var(--muted); font-size:13px;">कंटेंट देखने के लिए Follow करें।</p></div>`;
+
+      container.innerHTML = `
+        <div class="profile-header">
+          <img class="profile-avatar" src="${avatarUrl}" alt="Profile Photo" />
+          <div class="profile-stats">
+            <div><strong>${activePosts.length}</strong><span>Posts</span></div>
+            <div><strong>${followersCount || 0}</strong><span>Followers</span></div>
+            <div><strong>${followingCount || 0}</strong><span>Following</span></div>
+          </div>
+        </div>
+        <div class="profile-bio">
+          <h3>
+            <span>${profile.full_name || profile.username || "User"}</span>
+            <span class="badge">${profile.is_private ? "Private" : "Public"}</span>
+            ${profile.is_premium ? '<span class="badge badge-gold">👑 VIP</span>' : ""}
+            ${isBiz ? '<span class="badge badge-biz">🏢 Business</span>' : ""}
+          </h3>
+          <div class="handle">@${profile.username || "user"}</div>
+          <p style="margin:8px 0 0; font-size:14px;">${profile.bio || "अभी Bio नहीं लिखी गई है।"}</p>
+        </div>
+        <div class="profile-actions">${buttonsHtml}</div>
+        ${bodyHtml}
+      `;
+    }
+
+    function switchProfileTab(tab) { activeProfileTab = tab; renderProfile(viewedUserId); }
+    function openArchiveView() { viewedUserId = currentUser.id; activeProfileTab = "archive"; switchTab("profile"); }
+
+    async function toggleFollow(targetId, currentlyFollowing) {
+      if (!currentUser || currentUser.id === targetId) return;
+      if (currentlyFollowing) await sb.from("follows").delete().eq("follower_id", currentUser.id).eq("following_id", targetId);
+      else await sb.from("follows").insert({ follower_id: currentUser.id, following_id: targetId });
+      await renderProfile(targetId);
+    }
+
+    async function togglePrivacy() {
+      if (!currentUser || !currentProfile) return;
+      const nextVal = !currentProfile.is_private;
+      await sb.from("profiles").update({ is_private: nextVal }).eq("id", currentUser.id);
+      showToast(nextVal ? "अकाउंट Private हो गया।" : "अकाउंट Public हो गया।");
+      await renderProfile(currentUser.id);
+    }
+
+    function openEditModal() {
+      const p = currentProfile || {};
+      document.getElementById("editFullName").value = p.full_name || "";
+      document.getElementById("editUsername").value = p.username || "";
+      document.getElementById("editBio").value = p.bio || "";
+      document.getElementById("editIsPrivate").checked = Boolean(p.is_private);
+      openModal("editProfileModal");
+    }
+
+    async function saveProfileChanges() {
+      if (!currentUser) return;
+      const btn = document.getElementById("saveProfileBtn");
+      btn.disabled = true;
+      try {
+        const fullName = document.getElementById("editFullName").value.trim();
+        const username = document.getElementById("editUsername").value.trim().toLowerCase().replace(/\s+/g, "_");
+        const bio = document.getElementById("editBio").value.trim();
+        const isPrivate = document.getElementById("editIsPrivate").checked;
+        const file = document.getElementById("editAvatarFile").files?.[0];
+        let avatarUrl = currentProfile?.avatar_url || "";
+        if (file) {
+          const ext = file.name.split(".").pop() || "jpg";
+          const path = `avatars/${currentUser.id}_${Date.now()}.${ext}`;
+          const { error: upErr } = await sb.storage.from("media").upload(path, file, { upsert: true });
+          if (upErr) throw upErr;
+          avatarUrl = sb.storage.from("media").getPublicUrl(path).data.publicUrl;
+        }
+        const { error: dbErr } = await sb.from("profiles").upsert({ id: currentUser.id, full_name: fullName, username, bio, avatar_url: avatarUrl, is_private: isPrivate });
+        if (dbErr) throw dbErr;
+        closeModal("editProfileModal");
+        showToast("प्रोफ़ाइल अपडेट हो गई।");
+        await renderProfile(currentUser.id);
+      } catch (err) {
+        showToast("एरर: " + (err?.message || err));
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function openQrModal() {
+      const uname = currentProfile?.username || currentUser?.id || "sameer_social";
+      const url = `${window.location.origin}${window.location.pathname}?u=${encodeURIComponent(uname)}`;
+      document.getElementById("qrCodeImage").src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}`;
+      document.getElementById("qrProfileHandle").textContent = `@${uname}`;
+      openModal("qrProfileModal");
+    }
+
+    function copyProfileLink() {
+      const uname = currentProfile?.username || "user";
+      const url = `${window.location.origin}${window.location.pathname}?u=${encodeURIComponent(uname)}`;
+      navigator.clipboard?.writeText(url);
+      showToast("प्रोफ़ाइल लिंक कॉपी हो गया!");
+    }
+
+    async function enablePushNotifications() {
+      if (!("Notification" in window)) { showToast("इस ब्राउज़र में Push Notifications सपोर्ट नहीं है।"); return; }
+      const perm = await Notification.requestPermission();
+      document.getElementById("pushStatusText").textContent = perm === "granted" ? "नोटिफ़िकेशन स्थिति: चालू ✅" : "नोटिफ़िकेशन स्थिति: ब्लॉक";
+      showToast(perm === "granted" ? "Push Notifications चालू हो गए!" : "नोटिफ़िकेशन अनुमति नहीं मिली।");
+    }
+
+    async function downloadUserData() {
+      if (!currentUser) return;
+      showToast("डेटा तैयार हो रहा है...");
+      const [{ data: profile }, { data: posts }, { data: messages }] = await Promise.all([
+        sb.from("profiles").select("*").eq("id", currentUser.id).maybeSingle(),
+        sb.from("posts").select("*").eq("user_id", currentUser.id),
+        sb.from("messages").select("*").or(`sender_id.eq.${currentUser.id},receiver_id.eq.${currentUser.id}`)
+      ]);
+      const payload = JSON.stringify({ exported_at: new Date().toISOString(), profile, posts, messages }, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `sameer-social-data-${currentProfile?.username || "user"}.json`;
+      a.click();
+      showToast("आपका डेटा डाउनलोड हो गया!");
+    }
+
+    function openMultiAccountModal() {
+      const list = JSON.parse(localStorage.getItem("ss_saved_accounts") || "[]");
+      const box = document.getElementById("savedAccountsList");
+      box.innerHTML = list.map(acc => `
+        <div class="setting-item">
+          <div><strong>@${acc.username}</strong><p>${acc.email}</p></div>
+          <button class="btn btn-outline btn-sm" type="button" onclick="switchSavedAccount('${acc.email}')">चुनें</button>
+        </div>
+      `).join("") || "<p style='font-size:13px; color:var(--muted);'>अभी कोई अतिरिक्त अकाउंट सेव नहीं है।</p>";
+      openModal("multiAccountModal");
+    }
+
+    async function switchSavedAccount(email) {
+      closeModal("multiAccountModal");
+      await signOutUser();
+      isSignupMode = true;
+      toggleAuthMode();
+      document.getElementById("authEmail").value = email;
+      showToast(`${email} का पासवर्ड डालकर लॉगिन करें।`);
+    }
+
+    async function addAnotherAccount() {
+      closeModal("multiAccountModal");
+      await signOutUser();
+      showToast("नया या दूसरा अकाउंट लॉगिन/साइनअप करें।");
+    }
+
+    function isUserOnline(lastSeen) { return lastSeen && (Date.now() - new Date(lastSeen).getTime()) < 90000; }
+
+    async function loadChatUsers() {
+      document.getElementById("chatDirectory").style.display = "block";
+      document.getElementById("chatThreadView").style.display = "none";
+      clearInterval(chatPollTimer);
+      const { data: users } = await sb.from("profiles").select("*").neq("id", currentUser.id).limit(40);
+      const listEl = document.getElementById("usersList");
+      if (!users || users.length === 0) { listEl.innerHTML = "<div class='card'>अभी कोई अन्य यूज़र नहीं जुड़ा है।</div>"; return; }
+      listEl.innerHTML = users.map(u => {
+        const online = isUserOnline(u.last_seen);
+        return `
+          <div class="chat-user-row" onclick="openChatWithUser('${u.id}')">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <img class="mini-avatar" src="${u.avatar_url || 'https://via.placeholder.com/60?text=U'}" alt="" />
+              <div>
+                <strong>${u.full_name || u.username || 'User'} ${u.is_premium ? '👑' : ''}</strong>
+                <div style="font-size:12px; color:var(--muted);"><span class="status-dot ${online ? 'online' : ''}"></span>${online ? 'Online' : 'Offline'} • @${u.username || 'user'}</div>
+              </div>
+            </div>
+            <button class="btn btn-outline btn-sm" type="button" onclick="event.stopPropagation(); openUserProfile('${u.id}')">प्रोफ़ाइल</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function startDirectChat(userId) { switchTab("chat"); await openChatWithUser(userId); }
+
+    async function openChatWithUser(partnerId) {
+      const { data: partner } = await sb.from("profiles").select("*").eq("id", partnerId).maybeSingle();
+      if (!partner) return;
+      activeChatPartner = partner;
+      document.getElementById("chatDirectory").style.display = "none";
+      document.getElementById("chatThreadView").style.display = "block";
+      document.getElementById("chatPartnerName").textContent = partner.full_name || partner.username || "Chat";
+      const online = isUserOnline(partner.last_seen);
+      document.getElementById("chatPartnerStatus").innerHTML = `<span class="status-dot ${online ? 'online' : ''}"></span>${online ? 'Online' : 'Offline'}`;
+      await loadChatMessages();
+      clearInterval(chatPollTimer);
+      chatPollTimer = setInterval(loadChatMessages, 4000);
+    }
+
+    function viewChatPartnerProfile() { if (activeChatPartner) openUserProfile(activeChatPartner.id); }
+    function closeChatThread() { clearInterval(chatPollTimer); activeChatPartner = null; loadChatUsers(); }
+
+    async function loadChatMessages() {
+      if (!currentUser || !activeChatPartner) return;
+      const pid = activeChatPartner.id;
+      await sb.from("messages").update({ is_read: true }).eq("sender_id", pid).eq("receiver_id", currentUser.id).eq("is_read", false);
+      const { data: msgs } = await sb.from("messages").select("*").or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${pid}),and(sender_id.eq.${pid},receiver_id.eq.${currentUser.id})`).order("created_at", { ascending: true });
+      const box = document.getElementById("chatMessagesBox");
+      if (!msgs || msgs.length === 0) { box.innerHTML = "<p style='text-align:center; color:var(--muted); font-size:13px;'>बातचीत या Virtual Gift भेजें!</p>"; return; }
+      box.innerHTML = msgs.map(m => {
+        const mine = m.sender_id === currentUser.id;
+        return `
+          <div class="msg-bubble ${mine ? 'msg-mine' : 'msg-other'}">
+            <div>${m.content || ""}</div>
+            <div class="msg-meta">
+              <span>${m.reaction ? `रिएक्शन: ${m.reaction}` : ""}</span>
+              <span>${mine ? (m.is_read ? "✓✓ Seen" : "✓ Sent") : ""}</span>
+            </div>
+            <div class="reaction-bar">
+              <button class="react-btn" type="button" onclick="reactToMessage('${m.id}', '❤️')">❤️</button>
+              <button class="react-btn" type="button" onclick="reactToMessage('${m.id}', '🎁')">🎁</button>
+              <button class="react-btn" type="button" onclick="reactToMessage('${m.id}', '👍')">👍</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendChatMessage(overrideText) {
+      if (!currentUser || !activeChatPartner) return;
+      const input = document.getElementById("chatInput");
+      const text = overrideText || input.value.trim();
+      if (!text) return;
+      if (!overrideText) input.value = "";
+      const { error } = await sb.from("messages").insert({ sender_id: currentUser.id, receiver_id: activeChatPartner.id, content: text, is_read: false });
+      if (error) showToast(error.message);
+      else await loadChatMessages();
+    }
+
+    async function sendVirtualGift() {
+      await sendChatMessage("🎁 Virtual Gift भेजा (👑 Royal Crown • ₹50)");
+      showToast("Virtual Gift भेज दिया गया!");
+    }
+
+    async function reactToMessage(msgId, emoji) {
+      await sb.from("messages").update({ reaction: emoji }).eq("id", msgId);
+      await loadChatMessages();
+    }
+
+    function switchMonetizeTab(tab) {
+      ["sub", "shop", "promo", "market"].forEach(k => {
+        document.getElementById("mTab" + k.charAt(0).toUpperCase() + k.slice(1)).classList.toggle("active", tab === k);
+        document.getElementById("monetize" + k.charAt(0).toUpperCase() + k.slice(1) + "View").style.display = tab === k ? "block" : "none";
+      });
+    }
+
+    async function loadMonetizationData() {
+      const grid = document.getElementById("digitalStoreGrid");
+      const { data: items } = await sb.from("digital_items").select("*").order("created_at", { ascending: false });
+      const list = items || [];
+      grid.innerHTML = list.length ? list.map(item => `
+        <div class="store-card">
+          <div class="store-thumb">🛍️</div>
+          <div class="store-body">
+            <div style="font-weight:700; font-size:12px; margin-bottom:4px;">${item.title}</div>
+            <div class="price-tag">₹${item.price}</div>
+            <button class="btn btn-primary btn-sm" style="width:100%; margin-top:6px;" type="button" onclick="quickOrder('${item.title} (₹${item.price})')">जानकारी माँगें</button>
+          </div>
+        </div>
+      `).join("") : '<div class="card">अभी स्टोर में कोई असली प्रोडक्ट उपलब्ध नहीं है। लॉगिन के बाद अपना प्रोडक्ट जोड़ें।</div>';
+
+      const reqList = document.getElementById("myServiceRequestsList");
+      const { data: reqs } = await sb.from("service_requests").select("*").eq("user_id", currentUser.id).order("created_at", { ascending: false });
+      reqList.innerHTML = (reqs && reqs.length > 0)
+        ? "<h4 style='margin:10px 0 6px;'>आपके ऑर्डर व प्रमोशन</h4>" + reqs.map(r => `<div class="card" style="font-size:13px;"><strong>${r.category}</strong> • <span class="badge">${r.status || "Active"}</span><p style="margin:6px 0 0; color:var(--muted);">${r.details}</p></div>`).join("")
+        : "";
+    }
+
+    async function quickOrder(label) {
+      if (!currentUser) return;
+      const { error } = await sb.from("service_requests").insert({ user_id: currentUser.id, category: label, contact: currentUser.email || "", details: label, status: "Requested" });
+      if (error) showToast("एरर: " + error.message);
+      else { showToast(`"${label}" का अनुरोध दर्ज हो गया!`); loadMonetizationData(); }
+    }
+
+    async function submitPromotionRequest() {
+      const category = document.getElementById("promoType").value;
+      const details = document.getElementById("promoDetails").value.trim();
+      if (!details) { showToast("कृपया प्रमोशन विवरण लिखें।"); return; }
+      const { error } = await sb.from("service_requests").insert({ user_id: currentUser.id, category, contact: currentUser.email || "", details, status: "Pending Review" });
+      if (error) showToast("एरर: " + error.message);
+      else { document.getElementById("promoDetails").value = ""; showToast("प्रमोशन रिक्वेस्ट सबमिट हो गई!"); loadMonetizationData(); }
+    }
+
+    async function saveDigitalProduct() {
+      const title = document.getElementById("prodTitle").value.trim();
+      const price = Number(document.getElementById("prodPrice").value || 0);
+      const fileUrl = document.getElementById("prodUrl").value.trim();
+      if (!title || price <= 0) { showToast("सही नाम और कीमत लिखें।"); return; }
+      const { error } = await sb.from("digital_items").insert({ seller_id: currentUser.id, title, price, file_url: fileUrl });
+      if (error) showToast("एरर: " + error.message);
+      else { closeModal("addProductModal"); showToast("प्रोडक्ट जुड़ गया!"); loadMonetizationData(); }
+    }
+
+    async function setAccountType(type) {
+      if (!currentUser) return;
+      const nextBio = `${currentProfile?.bio || ""} [${type.toUpperCase()}]`.trim();
+      await sb.from("profiles").update({ bio: nextBio }).eq("id", currentUser.id);
+      showToast(`${type.toUpperCase()} Account मोड सक्रिय हो गया!`);
+      renderProfile(currentUser.id);
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
